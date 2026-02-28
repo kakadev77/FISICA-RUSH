@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FísicaRush – Corrida da Gravidade</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Nunito:wght@600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    :root {
+      --cyan: #00e5ff;
+      --gold: #ffd700;
+      --green: #00cc77;
+      --red: #ff4455;
+      --navy: #0a1628;
+      --dark: #0d1f35;
+      --panel: #08111e
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--navy);
+      color: #fff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center
+    }
+
+    /* ── SCREENS ── */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 10
+    }
+
+    .screen.active {
+      display: flex
+    }
+
+    /* ── MENU ── */
+    #s-menu {
+      background: radial-gradient(ellipse at 40% 30%, #0d2a4a, var(--navy) 70%)
+    }
+
+    .logo-wrap {
+      text-align: center;
+      margin-bottom: 8px
+    }
+
+    .logo-wrap .atom {
+      font-size: 52px;
+      display: block;
+      animation: spin 5s linear infinite
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    .logo-wrap h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 52px;
+      background: linear-gradient(90deg, #00b4d8, #00e5ff, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+      filter: drop-shadow(0 0 18px #00e5ff55)
+    }
+
+    .logo-wrap p {
+      color: #7799bb;
+      letter-spacing: 4px;
+      font-size: 14px;
+      margin-top: 4px
+    }
+
+    .menu-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-radius: 20px;
+      padding: 28px 36px;
+      width: 340px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 50px rgba(0, 229, 255, 0.08)
+    }
+
+    .menu-card input {
+      width: 100%;
+      padding: 11px 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(0, 229, 255, 0.18);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 15px;
+      font-family: 'Nunito', sans-serif;
+      outline: none;
+      margin-bottom: 16px;
+      transition: border-color .2s
+    }
+
+    .menu-card input:focus {
+      border-color: var(--cyan)
+    }
+
+    .menu-card input::placeholder {
+      color: #445
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      margin: 4px 0;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      letter-spacing: .5px;
+      transition: transform .15s, box-shadow .15s
+    }
+
+    .btn:hover {
+      transform: translateY(-2px)
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #0096c7, #00e5ff);
+      color: #04111e;
+      box-shadow: 0 4px 20px #00b4d840
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 28px #00b4d860
+    }
+
+    .btn-sm {
+      background: rgba(255, 255, 255, 0.07);
+      color: #99ccdd;
+      border: 1px solid rgba(0, 229, 255, 0.15)
+    }
+
+    .btn-sm:hover {
+      background: rgba(255, 255, 255, 0.12)
+    }
+
+    .btn-gold {
+      background: linear-gradient(90deg, #d97706, #fbbf24);
+      color: #1a1000;
+      box-shadow: 0 4px 20px #d9770640
+    }
+
+    /* ── INSTRUCTIONS ── */
+    #s-instructions {
+      background: rgba(10, 22, 40, 0.97);
+      overflow-y: auto;
+      padding: 40px 20px
+    }
+
+    .instr-box {
+      max-width: 680px;
+      width: 100%
+    }
+
+    .instr-box h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--cyan);
+      font-size: 26px;
+      text-align: center;
+      margin-bottom: 20px
+    }
+
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px
+    }
+
+    .ctrl-item {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+      color: #99bbcc
+    }
+
+    .ctrl-item kbd {
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-family: monospace;
+      color: var(--cyan)
+    }
+
+    .pi {
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 16px;
+      margin-bottom: 10px
+    }
+
+    .pi h3 {
+      color: var(--gold);
+      font-size: 14px;
+      margin-bottom: 5px
+    }
+
+    .pi p {
+      color: #8899aa;
+      font-size: 13px;
+      line-height: 1.6
+    }
+
+    /* ── LEVEL SELECT ── */
+    #s-levelselect {
+      background: linear-gradient(160deg, var(--navy), var(--dark))
+    }
+
+    #s-levelselect h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--cyan);
+      font-size: 26px;
+      text-shadow: 0 0 20px #00e5ff55
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 190px);
+      gap: 14px
+    }
+
+    .lcard {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(0, 229, 255, 0.1);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s
+    }
+
+    .lcard:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 229, 255, 0.4);
+      box-shadow: 0 8px 30px rgba(0, 229, 255, 0.14)
+    }
+
+    .lcard .lnum {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 30px;
+      color: var(--gold);
+      margin-bottom: 6px
+    }
+
+    .lcard h3 {
+      font-size: 13px;
+      color: #fff;
+      margin-bottom: 8px;
+      line-height: 1.4
+    }
+
+    .lcard .lconcept {
+      font-size: 11px;
+      color: #6688aa;
+      line-height: 1.6
+    }
+
+    .lcard .diff {
+      margin-top: 10px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-block
+    }
+
+    .d-easy {
+      background: #0a3a1a;
+      color: #4ade80
+    }
+
+    .d-med {
+      background: #3a2a0a;
+      color: #fbbf24
+    }
+
+    .d-hard {
+      background: #3a0a0a;
+      color: #f87171
+    }
+
+    .lcard .best {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #445;
+      font-style: italic
+    }
+
+    /* ── GAME SCREEN ── */
+    #s-game {
+      background: var(--panel);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0
+    }
+
+    #game-header {
+      width: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 12px 12px 0 0;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.1)
+    }
+
+    .hud-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 16px;
+      background: linear-gradient(90deg, #00b4d8, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 22px
+    }
+
+    .hud-stat label {
+      color: #334;
+      font-size: 10px;
+      display: block;
+      letter-spacing: 1px;
+      text-transform: uppercase
+    }
+
+    .hud-stat span {
+      color: #fff;
+      font-size: 17px;
+      font-weight: 800
+    }
+
+    #hud-phase-badge {
+      font-family: 'Orbitron', sans-serif;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 8px;
+      padding: 4px 14px;
+      font-size: 13px;
+      color: var(--cyan)
+    }
+
+    #gameCanvas {
+      display: block;
+      border-left: 1px solid rgba(0, 229, 255, 0.07);
+      border-right: 1px solid rgba(0, 229, 255, 0.07)
+    }
+
+    /* ── PHYSICS PANEL ── */
+    #physics-panel {
+      width: 900px;
+      height: 170px;
+      background: #060f1a;
+      border: 1px solid rgba(0, 229, 255, 0.1);
+      border-top: 2px solid rgba(0, 229, 255, 0.2);
+      border-radius: 0 0 12px 12px;
+      display: grid;
+      grid-template-columns: 230px 1fr 230px
+    }
+
+    .psec {
+      padding: 12px 14px;
+      border-right: 1px solid rgba(255, 255, 255, 0.04)
+    }
+
+    .psec:last-child {
+      border-right: none
+    }
+
+    .ptitle {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: #334;
+      text-transform: uppercase;
+      margin-bottom: 6px
+    }
+
+    #p-concept-name {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 13px;
+      margin-bottom: 5px
+    }
+
+    #p-formula {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: #88bbdd;
+      background: rgba(0, 100, 200, 0.12);
+      border-radius: 6px;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      min-height: 28px;
+      transition: background .3s
+    }
+
+    .fric-ctrl {
+      margin-top: 4px;
+      display: none
+    }
+
+    .fric-ctrl label {
+      font-size: 11px;
+      color: #7799aa;
+      display: block;
+      margin-bottom: 3px
+    }
+
+    .fric-ctrl input[type=range] {
+      width: 100%;
+      accent-color: var(--cyan)
+    }
+
+    .fric-val {
+      color: var(--cyan);
+      font-weight: 800
+    }
+
+    #velCanvas {
+      display: block
+    }
+
+    #p-feedback {
+      background: rgba(0, 180, 80, 0.08);
+      border: 1px solid rgba(0, 180, 80, 0.18);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      color: #aaffcc;
+      line-height: 1.65;
+      min-height: 98px;
+      white-space: pre-line;
+      transition: background .3s
+    }
+
+    #p-feedback.flash {
+      animation: fbflash .4s ease
+    }
+
+    @keyframes fbflash {
+      0% {
+        background: rgba(0, 200, 100, 0.3)
+      }
+
+      100% {
+        background: rgba(0, 180, 80, 0.08)
+      }
+    }
+
+    /* ── RESULT ── */
+    #s-result {
+      background: rgba(10, 22, 40, 0.97)
+    }
+
+    .result-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(0, 229, 255, 0.15);
+      border-radius: 20px;
+      padding: 36px 50px;
+      text-align: center;
+      min-width: 420px
+    }
+
+    .result-card .stars {
+      font-size: 38px;
+      margin-bottom: 10px
+    }
+
+    .result-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px;
+      margin-bottom: 4px
+    }
+
+    .result-card .phase-lbl {
+      color: #6688aa;
+      font-size: 14px;
+      margin-bottom: 22px
+    }
+
+    .res-stats {
+      display: flex;
+      gap: 28px;
+      justify-content: center;
+      margin-bottom: 22px
+    }
+
+    .res-stat .val {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--gold)
+    }
+
+    .res-stat .lbl {
+      font-size: 11px;
+      color: #445;
+      text-transform: uppercase;
+      letter-spacing: 1px
+    }
+
+    .res-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap
+    }
+
+    .res-btns .btn {
+      width: auto;
+      padding: 11px 20px
+    }
+
+    /* ── RANKING ── */
+    #s-ranking {
+      background: rgba(10, 22, 40, 0.97)
+    }
+
+    .ranking-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(0, 229, 255, 0.12);
+      border-radius: 16px;
+      padding: 22px 28px;
+      width: 480px
+    }
+
+    .ranking-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--gold);
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 16px
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      padding: 9px 10px;
+      margin-bottom: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      gap: 12px;
+      font-size: 13px
+    }
+
+    .rpos {
+      font-weight: 800;
+      width: 22px;
+      color: #334
+    }
+
+    .rpos.g {
+      color: #ffd700
+    }
+
+    .rpos.s {
+      color: #c0c0c0
+    }
+
+    .rpos.b {
+      color: #cd7f32
+    }
+
+    .rname {
+      flex: 1;
+      font-weight: 700
+    }
+
+    .rpts {
+      color: var(--gold);
+      font-weight: 800
+    }
+
+    .rtm {
+      color: #445;
+      font-size: 11px
+    }
+
+    /* ── IN-GAME OVERLAY ── */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      pointer-events: none
+    }
+
+    #overlay.show {
+      display: flex
+    }
+
+    .ov-box {
+      background: rgba(5, 12, 22, 0.9);
+      border: 2px solid rgba(0, 229, 255, 0.3);
+      border-radius: 16px;
+      padding: 28px 48px;
+      text-align: center;
+      animation: pop .3s ease
+    }
+
+    @keyframes pop {
+      from {
+        transform: scale(.8);
+        opacity: 0
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    .ov-box h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 26px;
+      color: var(--cyan)
+    }
+
+    .ov-box p {
+      color: #99aabb;
+      margin-top: 8px;
+      font-size: 15px
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- MENU -->
+  <div id="s-menu" class="screen active">
+    <div class="logo-wrap">
+      <span class="atom">⚛️</span>
+      <h1>FísicaRush</h1>
+      <p>CORRIDA DA GRAVIDADE</p>
+    </div>
+    <div class="menu-card">
+      <input type="text" id="inp-name" placeholder="Digite seu nome" autocomplete="off">
+      <button class="btn btn-primary" id="btn-play">▶ JOGAR AGORA</button>
+      <button class="btn btn-sm" id="btn-instr">📖 INSTRUÇÕES</button>
+      <button class="btn btn-sm" id="btn-rank">🏆 RANKING</button>
+    </div>
+  </div>
+
+  <!-- INSTRUCTIONS -->
+  <div id="s-instructions" class="screen">
+    <div class="instr-box">
+      <h2>📖 Como Jogar</h2>
+      <div class="ctrl-grid">
+        <div class="ctrl-item"><kbd>← →</kbd> ou <kbd>A D</kbd><br>Mover</div>
+        <div class="ctrl-item"><kbd>↑</kbd> ou <kbd>W</kbd> ou <kbd>Espaço</kbd><br>Pular</div>
+        <div class="ctrl-item">Colete todas as moedas 🪙<br>para desbloquear a flag</div>
+        <div class="ctrl-item">Toque a bandeira 🚩<br>para completar a fase</div>
+      </div>
+      <div class="pi">
+        <h3>⚡ Fase 1 – Saltos Básicos</h3>
+        <p>Aprenda sobre MUV e altura máxima de salto. <b>h = v₀²/(2g)</b></p>
+      </div>
+      <div class="pi">
+        <h3>🌄 Fase 2 – Rampas e Energia</h3>
+        <p>Energia Potencial se converte em Cinética ao descer. <b>Ep=mgh → Ec=½mv²</b></p>
+      </div>
+      <div class="pi">
+        <h3>🧊 Fase 3 – Superfície Escorregadia</h3>
+        <p>Controle o slider de atrito e veja o efeito! <b>F = μ·N</b></p>
+      </div>
+      <div class="pi">
+        <h3>🚀 Fase 4 – Corrida Final</h3>
+        <p>Todos os conceitos: lançamento oblíquo, impulso e colisão.</p>
+      </div>
+      <button class="btn btn-sm" id="btn-instr-back" style="margin-top:20px;">← Voltar</button>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div id="s-levelselect" class="screen">
+    <h2>Selecione a Fase</h2>
+    <div class="levels-grid">
+      <div class="lcard" data-lv="1">
+        <div class="lnum">1</div>
+        <h3>Saltos Básicos</h3>
+        <div class="lconcept">MUV · Queda livre<br>Altura máxima</div>
+        <span class="diff d-easy">FÁCIL</span>
+        <div class="best" id="best-1"></div>
+      </div>
+      <div class="lcard" data-lv="2">
+        <div class="lnum">2</div>
+        <h3>Rampas e Energia</h3>
+        <div class="lconcept">Ep → Ec<br>Conservação de energia</div>
+        <span class="diff d-med">MÉDIO</span>
+        <div class="best" id="best-2"></div>
+      </div>
+      <div class="lcard" data-lv="3">
+        <div class="lnum">3</div>
+        <h3>Superfície Escorregadia</h3>
+        <div class="lconcept">Atrito · Força<br>F_atrito = μ·N</div>
+        <span class="diff d-med">MÉDIO</span>
+        <div class="best" id="best-3"></div>
+      </div>
+      <div class="lcard" data-lv="4">
+        <div class="lnum">4</div>
+        <h3>Corrida Final</h3>
+        <div class="lconcept">Lançamento oblíquo<br>Impulso · Colisão</div>
+        <span class="diff d-hard">DIFÍCIL</span>
+        <div class="best" id="best-4"></div>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="btn-ls-back" style="width:200px">← Voltar ao Menu</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="s-game" class="screen">
+    <div id="game-header">
+      <div class="hud-logo">⚛️ FísicaRush</div>
+      <div class="hud-stats">
+        <div class="hud-stat"><label>Pontos</label><span id="h-score">0</span></div>
+        <div class="hud-stat"><label>Moedas</label><span id="h-coins">0/0</span></div>
+        <div class="hud-stat"><label>Tempo</label><span id="h-time">0s</span></div>
+      </div>
+      <div id="hud-phase-badge">Fase 1</div>
+    </div>
+    <canvas id="gameCanvas" width="900" height="370"></canvas>
+    <div id="physics-panel">
+      <div class="psec" id="p-left">
+        <div class="ptitle">Conceito Físico</div>
+        <div id="p-concept-name">MUV & Saltos</div>
+        <div id="p-formula">h = v₀² / (2·g)</div>
+        <div class="fric-ctrl" id="fric-ctrl">
+          <label>Atrito (μ): <span class="fric-val" id="fric-val">0.40</span></label>
+          <input type="range" id="fric-slider" min="0.05" max="1.0" step="0.05" value="0.4">
+        </div>
+      </div>
+      <div class="psec" id="p-center">
+        <div class="ptitle">Gráfico de Velocidade (m/s × tempo)</div>
+        <canvas id="velCanvas" width="406" height="134"></canvas>
+      </div>
+      <div class="psec" id="p-right">
+        <div class="ptitle">Feedback</div>
+        <div id="p-feedback">Use ← → para mover e ↑ para pular.&#10;Colete todas as moedas! 🪙</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="s-result" class="screen">
+    <div class="result-card">
+      <div class="stars" id="r-stars">⭐⭐⭐</div>
+      <h2 id="r-title">FASE COMPLETA!</h2>
+      <div class="phase-lbl" id="r-phase">Fase 1 – Saltos Básicos</div>
+      <div class="res-stats">
+        <div class="res-stat">
+          <div class="val" id="r-score">0</div>
+          <div class="lbl">Pontos</div>
+        </div>
+        <div class="res-stat">
+          <div class="val" id="r-time">0s</div>
+          <div class="lbl">Tempo</div>
+        </div>
+        <div class="res-stat">
+          <div class="val" id="r-coins">0</div>
+          <div class="lbl">Moedas</div>
+        </div>
+      </div>
+      <div class="res-btns">
+        <button class="btn btn-primary" id="btn-next">Próxima Fase ▶</button>
+        <button class="btn btn-sm" id="btn-replay">↩ Repetir</button>
+        <button class="btn btn-sm" id="btn-rmenu">🏠 Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div id="s-ranking" class="screen">
+    <div class="ranking-card">
+      <h2>🏆 Ranking Global</h2>
+      <div id="rank-list"></div>
+    </div>
+    <button class="btn btn-sm" id="btn-rank-back" style="width:200px">← Voltar ao Menu</button>
+  </div>
+
+  <!-- IN-GAME OVERLAY -->
+  <div id="overlay">
+    <div class="ov-box">
+      <h2 id="ov-title"></h2>
+      <p id="ov-sub"></p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+
+</html>
